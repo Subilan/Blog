@@ -53,7 +53,20 @@ onMounted(() => {
   mediumZoom('.prose-lg img', {
     background: 'rgba(0, 0, 0, .6)'
   });
+  trackImageSkeletons();
 })
+
+function trackImageSkeletons() {
+  // 构建时已知宽高的图片带 data-skeleton，加载前显示占位骨架
+  const images = document.querySelectorAll<HTMLImageElement>('.prose-lg img[data-skeleton]');
+  for (const image of images) {
+    if (image.complete && image.naturalWidth > 0) continue;
+    image.classList.add('img-loading');
+    const settle = () => image.classList.remove('img-loading');
+    image.addEventListener('load', settle, { once: true });
+    image.addEventListener('error', settle, { once: true });
+  }
+}
 
 useSeoMeta({
   articleModifiedTime: post.frontmatter.date.replace(/\//g, '-'),

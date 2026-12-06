@@ -25,7 +25,7 @@ import type { Root } from 'mdast';
 import { h } from 'hastscript';
 import stringWidth from 'string-width';
 import { remarkRelativeAssetsToPosts } from './relative-md';
-import { rehypeOssAssets } from './oss-assets';
+import { rehypeOssAssets, type ImageSizeMap } from './oss-assets';
 
 export type FrontMatter = {
 	date: string;
@@ -88,7 +88,11 @@ export async function parseMarkdown(content: string): Promise<ParsedMarkdown> {
 	return { tree: tree as unknown as Root, frontmatter: (file.data as any)?.fm ?? null };
 }
 
-export function applyPipeline(content: string) {
+export type PipelineOptions = {
+	imageSizes?: ImageSizeMap;
+};
+
+export function applyPipeline(content: string, options: PipelineOptions = {}) {
 	return unified()
 		.use(remarkParse)
 		.use(remarkRelativeAssetsToPosts, { prefix: '/posts' })
@@ -103,7 +107,7 @@ export function applyPipeline(content: string) {
 		.use(remarkCjkFriendlyGfmStrikethrough)
 		.use(remarkRehype, { allowDangerousHtml: true, footnoteLabel: '注释' })
 		.use(rehypeRaw)
-		.use(rehypeOssAssets)
+		.use(rehypeOssAssets, { sizes: options.imageSizes })
 		.use(rehypeInferTitleMeta)
 		.use(rehypeHighlight)
 		.use(rehypeKatex)

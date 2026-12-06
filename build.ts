@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import getOgNode from './ogNode';
 import type { ReactNode } from 'react';
 import { applyPipeline, countWordsCJK, type FrontMatter } from './markdown-pipeline';
+import { collectOssImageKeys, flushImageSizes, imageSizesFor } from './image-dimensions';
 
 export type { FrontMatter };
 
@@ -38,7 +39,14 @@ const PUBLIC_OG_DIR = 'public/og_images';
 const PUBLIC_POSTS_DIR = 'public/posts';
 const CONCURRENCY = Math.max(1, Number(process.env.BUILD_CONCURRENCY) || 4);
 
-const PIPELINE_INPUTS = ['build.ts', 'markdown-pipeline.ts', 'relative-md.ts', 'oss-assets.ts', 'ogNode.jsx'];
+const PIPELINE_INPUTS = [
+	'build.ts',
+	'markdown-pipeline.ts',
+	'relative-md.ts',
+	'oss-assets.ts',
+	'image-dimensions.ts',
+	'ogNode.jsx'
+];
 
 await Promise.all(
 	[PUBLIC_DATA_DIR, PUBLIC_OG_DIR, PUBLIC_POSTS_DIR].map(dir => fs.mkdir(dir, { recursive: true }))
@@ -192,7 +200,9 @@ async function buildPost(filename: string) {
 	}
 
 	console.log(`[build] ${id}`);
-	const result = await applyPipeline(document);
+	const result = await applyPipeline(document, {
+		imageSizes: await imageSizesFor(collectOssImageKeys(document))
+	});
 	const content = result.toString();
 	const data: Post = {
 		id,
@@ -233,6 +243,8 @@ await runPool(postFilenames, CONCURRENCY, async filename => {
 for (let subfolder of subfolders) {
 	await fs.cp(`${POSTS_SOURCE_DIR}/${subfolder}`, `${PUBLIC_POSTS_DIR}/${subfolder}`, { recursive: true });
 }
+
+await flushImageSizes();
 
 const staleIds = new Set(Object.keys(oldManifest.posts));
 for (const file of await fs.readdir(PUBLIC_DATA_DIR)) {
